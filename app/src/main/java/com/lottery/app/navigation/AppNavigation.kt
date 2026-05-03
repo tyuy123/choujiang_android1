@@ -13,6 +13,9 @@ import androidx.navigation.navArgument
 import com.lottery.app.data.model.LotteryType
 import com.lottery.app.ui.screens.HomeScreen
 import com.lottery.app.ui.screens.LoginScreen
+import com.lottery.app.ui.screens.LotteryCardScreen
+import com.lottery.app.ui.screens.LotteryHammerScreen
+import com.lottery.app.ui.screens.LotterySlotScreen
 import com.lottery.app.ui.screens.LotteryWheelScreen
 import com.lottery.app.ui.screens.RegisterScreen
 import com.lottery.app.ui.viewmodel.MainViewModel
@@ -32,6 +35,36 @@ sealed class Screen(val route: String) {
                 ""
             }
             return "lottery_wheel/$json"
+        }
+    }
+    object LotterySlot : Screen("lottery_slot/{lotteryTypeJson}") {
+        fun createRoute(lotteryType: LotteryType?): String {
+            val json = if (lotteryType != null) {
+                Uri.encode(Gson().toJson(lotteryType))
+            } else {
+                ""
+            }
+            return "lottery_slot/$json"
+        }
+    }
+    object LotteryCard : Screen("lottery_card/{lotteryTypeJson}") {
+        fun createRoute(lotteryType: LotteryType?): String {
+            val json = if (lotteryType != null) {
+                Uri.encode(Gson().toJson(lotteryType))
+            } else {
+                ""
+            }
+            return "lottery_card/$json"
+        }
+    }
+    object LotteryHammer : Screen("lottery_hammer/{lotteryTypeJson}") {
+        fun createRoute(lotteryType: LotteryType?): String {
+            val json = if (lotteryType != null) {
+                Uri.encode(Gson().toJson(lotteryType))
+            } else {
+                ""
+            }
+            return "lottery_hammer/$json"
         }
     }
 }
@@ -119,7 +152,13 @@ fun AppNavigation(
                     }
                 },
                 onLotteryTypeClick = { lotteryType ->
-                    navController.navigate(Screen.LotteryWheel.createRoute(lotteryType))
+                    val route = when (lotteryType.typeCode) {
+                        "slot" -> Screen.LotterySlot.createRoute(lotteryType)
+                        "card" -> Screen.LotteryCard.createRoute(lotteryType)
+                        "hammer" -> Screen.LotteryHammer.createRoute(lotteryType)
+                        else -> Screen.LotteryWheel.createRoute(lotteryType)
+                    }
+                    navController.navigate(route)
                 }
             )
         }
@@ -143,6 +182,84 @@ fun AppNavigation(
             }
             
             LotteryWheelScreen(
+                lotteryType = lotteryType,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        
+        composable(
+            route = Screen.LotterySlot.route,
+            arguments = listOf(
+                navArgument("lotteryTypeJson") { nullable = true }
+            )
+        ) { backStackEntry ->
+            val lotteryTypeJson = backStackEntry.arguments?.getString("lotteryTypeJson")
+            val lotteryType = if (!lotteryTypeJson.isNullOrEmpty()) {
+                try {
+                    val decoded = Uri.decode(lotteryTypeJson)
+                    Gson().fromJson(decoded, LotteryType::class.java)
+                } catch (e: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            
+            LotterySlotScreen(
+                lotteryType = lotteryType,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        
+        composable(
+            route = Screen.LotteryCard.route,
+            arguments = listOf(
+                navArgument("lotteryTypeJson") { nullable = true }
+            )
+        ) { backStackEntry ->
+            val lotteryTypeJson = backStackEntry.arguments?.getString("lotteryTypeJson")
+            val lotteryType = if (!lotteryTypeJson.isNullOrEmpty()) {
+                try {
+                    val decoded = Uri.decode(lotteryTypeJson)
+                    Gson().fromJson(decoded, LotteryType::class.java)
+                } catch (e: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            
+            LotteryCardScreen(
+                lotteryType = lotteryType,
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        
+        composable(
+            route = Screen.LotteryHammer.route,
+            arguments = listOf(
+                navArgument("lotteryTypeJson") { nullable = true }
+            )
+        ) { backStackEntry ->
+            val lotteryTypeJson = backStackEntry.arguments?.getString("lotteryTypeJson")
+            val lotteryType = if (!lotteryTypeJson.isNullOrEmpty()) {
+                try {
+                    val decoded = Uri.decode(lotteryTypeJson)
+                    Gson().fromJson(decoded, LotteryType::class.java)
+                } catch (e: Exception) {
+                    null
+                }
+            } else {
+                null
+            }
+            
+            LotteryHammerScreen(
                 lotteryType = lotteryType,
                 onNavigateBack = {
                     navController.popBackStack()
