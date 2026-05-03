@@ -47,13 +47,14 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -80,6 +81,8 @@ import com.lottery.app.ui.theme.TextSecondary
 import com.lottery.app.ui.viewmodel.LotteryHammerUiState
 import com.lottery.app.ui.viewmodel.LotteryHammerViewModel
 import com.lottery.app.ui.viewmodel.SpinResult
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -340,6 +343,7 @@ fun HammerContent(
     onEggClick: (Int) -> Unit
 ) {
     val spinCost = lotteryType?.costPerSpin ?: 1000
+    val coroutineScope = rememberCoroutineScope()
     
     Column(
         modifier = Modifier
@@ -558,7 +562,7 @@ fun EggItem(
     
     LaunchedEffect(isCracked) {
         if (isCracked) {
-            androidx.compose.animation.delay(200)
+            delay(200)
             prizeScale.animateTo(1.08f, animationSpec = tween(300))
             prizeAlpha.animateTo(1f, animationSpec = tween(300))
             prizeScale.animateTo(1f, animationSpec = tween(200))
@@ -708,7 +712,7 @@ fun EggPrize(
     scale: Float,
     alpha: Float
 ) {
-    val isJackpot = prize?.let { isJackpotPrize(it.name) } ?: false
+    val isJackpot = prize?.name?.let { isJackpotPrize(it) } ?: false
     
     Card(
         modifier = Modifier

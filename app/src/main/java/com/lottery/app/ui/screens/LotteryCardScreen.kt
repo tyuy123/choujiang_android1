@@ -47,7 +47,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -556,7 +555,7 @@ fun CardFront(
     prize: Prize?,
     isWinning: Boolean
 ) {
-    val isJackpot = prize?.let { isJackpotPrize(it.name) } ?: false
+    val isJackpot = prize?.name?.let { isJackpotPrize(it) } ?: false
     
     Card(
         modifier = Modifier

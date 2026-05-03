@@ -39,7 +39,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,15 +47,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -69,15 +65,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lottery.app.data.model.BatchLotteryPrize
 import com.lottery.app.data.model.LotteryType
 import com.lottery.app.data.model.Prize
 import com.lottery.app.ui.theme.ErrorRed
 import com.lottery.app.ui.theme.Gold
-import com.lottery.app.ui.theme.GoldDark
 import com.lottery.app.ui.theme.PurpleDark
 import com.lottery.app.ui.theme.PurpleDarker
-import com.lottery.app.ui.theme.PurpleLight
 import com.lottery.app.ui.theme.SuccessGreen
 import com.lottery.app.ui.theme.TextPrimary
 import com.lottery.app.ui.theme.TextSecondary
@@ -85,14 +78,6 @@ import com.lottery.app.ui.viewmodel.LotterySlotUiState
 import com.lottery.app.ui.viewmodel.LotterySlotViewModel
 import com.lottery.app.ui.viewmodel.SpinResult
 import kotlinx.coroutines.launch
-import kotlin.math.cos
-import kotlin.math.sin
-
-val JACKPOT_PRIZES = listOf("苹果手机", "华为手机", "苹果笔记本电脑", "1000元现金")
-
-fun isJackpotPrize(prizeName: String?): Boolean {
-    return prizeName in JACKPOT_PRIZES
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -348,7 +333,8 @@ fun SlotContent(
     }
     
     val itemHeight = 100f
-    val itemHeightDp = with(LocalDensity.current) { itemHeight.toDp() }
+    val density = LocalDensity.current
+    val itemHeightDp = with(density) { itemHeight.toDp() }
     
     val lightTransition = rememberInfiniteTransition(label = "lightTransition")
     val lightPhase by lightTransition.animateFloat(
@@ -687,12 +673,7 @@ fun LeverView(
     isSpinning: Boolean,
     onClick: () -> Unit
 ) {
-    var isPulled by remember { mutableStateOf(false) }
-    
-    val leverRotation by remember {
-        androidx.compose.animation.core.Animatable(0f)
-    }
-    
+    val leverRotation = remember { Animatable(0f) }
     val coroutineScope = rememberCoroutineScope()
     
     LaunchedEffect(isSpinning) {
@@ -716,10 +697,7 @@ fun LeverView(
                 enabled = !isSpinning,
                 onClick = {
                     coroutineScope.launch {
-                        isPulled = true
                         onClick()
-                        kotlinx.coroutines.delay(300)
-                        isPulled = false
                     }
                 }
             ),
@@ -792,96 +770,5 @@ fun LeverView(
                     )
                 )
         )
-    }
-}
-
-@Composable
-fun SpinButton(
-    text: String,
-    cost: Int,
-    enabled: Boolean,
-    isPopular: Boolean = false,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (isPopular) ErrorRed else Gold,
-            contentColor = PurpleDark,
-            disabledContainerColor = if (isPopular) ErrorRed.copy(alpha = 0.5f) else Gold.copy(alpha = 0.5f),
-            disabledContentColor = PurpleDark.copy(alpha = 0.5f)
-        ),
-        shape = RoundedCornerShape(12.dp),
-        modifier = Modifier.width(100.dp)
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = text,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "$cost 💎",
-                fontSize = 10.sp
-            )
-        }
-    }
-}
-
-@Composable
-fun PrizeItem(
-    prize: Prize,
-    isHighlighted: Boolean = false
-) {
-    val isJackpot = isJackpotPrize(prize.name)
-    
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                isHighlighted -> Gold.copy(alpha = 0.3f)
-                isJackpot -> ErrorRed.copy(alpha = 0.2f)
-                else -> PurpleLight.copy(alpha = 0.5f)
-            }
-        ),
-        shape = RoundedCornerShape(8.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = prize.emoji,
-                fontSize = 28.sp
-            )
-            Text(
-                text = prize.name,
-                color = TextPrimary,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            
-            if (isJackpot) {
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = ErrorRed,
-                    contentColor = Color.White,
-                    modifier = Modifier.padding(top = 2.dp)
-                ) {
-                    Text(
-                        text = "大奖",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                    )
-                }
-            }
-        }
     }
 }
