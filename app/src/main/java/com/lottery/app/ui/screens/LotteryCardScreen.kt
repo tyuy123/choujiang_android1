@@ -79,6 +79,7 @@ import com.lottery.app.ui.theme.TextSecondary
 import com.lottery.app.ui.viewmodel.LotteryCardUiState
 import com.lottery.app.ui.viewmodel.LotteryCardViewModel
 import com.lottery.app.ui.viewmodel.SpinResult
+import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -459,13 +460,16 @@ fun CardItem(
     onClick: () -> Unit
 ) {
     val rotationY = remember { Animatable(0f) }
+    val coroutineScope = rememberCoroutineScope()
     
     LaunchedEffect(isFlipped) {
-        if (isFlipped) {
-            rotationY.animateTo(
-                targetValue = 180f,
-                animationSpec = tween(durationMillis = 600)
-            )
+        if (isFlipped && rotationY.value < 90f) {
+            coroutineScope.launch {
+                rotationY.animateTo(
+                    targetValue = 180f,
+                    animationSpec = tween(durationMillis = 600)
+                )
+            }
         }
     }
     
@@ -479,7 +483,7 @@ fun CardItem(
                 onClick = onClick
             )
             .graphicsLayer {
-                rotationY = rotationY.value
+                this.rotationY = rotationY.value
                 cameraDistance = 12f * density
             },
         contentAlignment = Alignment.Center
@@ -569,38 +573,25 @@ fun CardFront(
         shape = RoundedCornerShape(15.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
+        val bgColors = when {
+            isWinning -> listOf(Gold.copy(alpha = 0.3f), PurpleDarker)
+            isJackpot -> listOf(Color(0xFF2A1A2E), Color(0xFF1E162E))
+            else -> listOf(PurpleDarker, PurpleDark)
+        }
+        
+        val borderColor = when {
+            isWinning -> Gold
+            isJackpot -> ErrorRed.copy(alpha = 0.6f)
+            else -> Gold.copy(alpha = 0.5f)
+        }
+        
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    when {
-                        isWinning -> Brush.linearGradient(
-                            colors = listOf(
-                                Gold.copy(alpha = 0.3f),
-                                PurpleDarker
-                            )
-                        )
-                        isJackpot -> Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF2A1A2E),
-                                Color(0xFF1E162E)
-                            )
-                        )
-                        else -> Brush.linearGradient(
-                            colors = listOf(
-                                PurpleDarker,
-                                PurpleDark
-                            )
-                        )
-                    }
-                )
+                .background(Brush.linearGradient(bgColors))
                 .border(
                     width = if (isWinning) 3.dp else 2.dp,
-                    color = when {
-                        isWinning -> Gold
-                        isJackpot -> ErrorRed.copy(alpha = 0.6f)
-                        else -> Gold.copy(alpha = 0.5f)
-                    },
+                    color = borderColor,
                     shape = RoundedCornerShape(15.dp)
                 ),
             contentAlignment = Alignment.Center
@@ -661,8 +652,7 @@ fun LoadingDots() {
     Row(
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        val delays = listOf(-0.32f, -0.16f, 0f)
-        delays.forEach { delay ->
+        repeat(3) {
             val scale by infiniteTransition.animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
